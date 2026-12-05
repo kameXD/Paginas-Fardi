@@ -87,7 +87,7 @@
         </div>
         <p>
           Corrige el número, revisa la imagen y marca cada página como revisada.
-          Arrastra desde «⠿ Arrastrar» o introduce una posición de destino. La posición indica el orden del documento; el número manuscrito es independiente.
+          Arrastra desde la fotografía o el encabezado de la tarjeta, o introduce una posición de destino. La posición indica el orden del documento; el número manuscrito es independiente.
         </p>
         <div class="controls">
           <label>Vista <select id="viewMode"><option value="grid">Cuadrícula</option><option value="list">Lista</option></select></label>
@@ -97,6 +97,17 @@
         <div id="issues" role="status"></div>
         <div id="cards" class="grid"></div>
         <p id="empty">Tus fotografías aparecerán aquí.</p>
+      </section>
+      <section class="panel">
+        <h2>Portada del documento</h2>
+        <p>Opcional. Las páginas de la portada aparecerán antes de las fotografías en Word.</p>
+        <label class="file">
+          <span id="coverLabel">Agregar portada (.docx)</span>
+          <input id="coverFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        </label>
+        <button id="removeCover" disabled>Eliminar portada</button>
+        <p id="coverName">Sin portada.</p>
+        <p id="coverStatus" role="status"></p>
       </section>
       <section class="panel">
         <h2>Tu documento, listo para revisar</h2>

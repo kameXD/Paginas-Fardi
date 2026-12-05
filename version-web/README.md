@@ -8,9 +8,10 @@ Aplicación estática en español para importar fotografías, proponer números 
 2. Para mejorar el reconocimiento, abre una miniatura y dibuja un rectángulo alrededor del número. Aplica la región a esa foto o a todas. Las coordenadas son proporcionales: comprueba su posición si las hojas tienen encuadres diferentes. Puedes ampliar y girar la imagen. Girar elimina su región anterior.
 3. Pulsa **Reconocer números**. Se omiten las fotografías ya marcadas como revisadas. El motor busca en cuatro zonas de márgenes o en la región indicada; también permite buscar en toda la hoja. Si hay varios números candidatos, el campo queda vacío. Si no reconoce ninguno, no inventa numeración.
 4. Consulta el candidato, corrige el número y marca cada fotografía como revisada. El porcentaje procede del motor, no es una probabilidad de acierto. Desmarca «Revisada» para volver a ejecutar el OCR. Los números admitidos son enteros positivos de hasta seis dígitos.
-5. Pulsa **Ordenar por número**; puedes arrastrar desde «⠿ Arrastrar» con ratón o pantalla táctil, o introducir una posición exacta y pulsar **Mover** (también con Enter). El espacio resaltado indica el destino del arrastre; al acercarte al borde, la vista se desplaza. Las flechas siguen disponibles para ajustes pequeños. Alterna **Lista** y **Cuadrícula** según prefieras. **Posición** indica el orden actual, independientemente del **Número manuscrito**. **Deshacer último movimiento** revierte el último arrastre, movimiento exacto, flecha u ordenación automática, conservando las correcciones. Importar, eliminar o iniciar OCR descarta ese historial para evitar restaurar fotografías eliminadas o un orden previo al reconocimiento. Revisa los duplicados, huecos y pendientes. Los huecos se calculan entre números existentes: una secuencia que empieza en 15 no implica páginas 1–14 ausentes.
-6. Pulsa **Confirmar orden**. Se muestra la secuencia y se pide aceptación explícita de los conflictos. Cualquier modificación invalida la confirmación. Word y ZIP utilizan el mismo orden confirmado.
-7. Descarga el Word o el ZIP. El Word usa carta con márgenes de media pulgada, una imagen por página y proporciones conservadas. El ZIP conserva los bytes y formatos originales; usa sufijos únicos para duplicados y `sin-numero` para páginas desconocidas aceptadas explícitamente.
+5. Pulsa **Ordenar por número** si deseas una ordenación numérica. El OCR actualiza candidatos sin mover las fotos. Puedes arrastrar desde la miniatura o el encabezado de una tarjeta con ratón o pantalla táctil, o introducir una posición exacta y pulsar **Mover** (también con Enter). El espacio resaltado indica el destino del arrastre; al acercarte al borde, la vista se desplaza. Las flechas siguen disponibles para ajustes pequeños. Alterna **Lista** y **Cuadrícula** según prefieras. **Posición** indica el orden actual, independientemente del **Número manuscrito**. **Deshacer último movimiento** revierte el último arrastre, movimiento exacto, flecha u ordenación automática, conservando las correcciones. Importar, eliminar o iniciar OCR descarta ese historial para evitar restaurar fotografías eliminadas o un orden previo al reconocimiento. Revisa los duplicados, huecos y pendientes. Los huecos se calculan entre números existentes: una secuencia que empieza en 15 no implica páginas 1–14 ausentes.
+6. Pulsa **Confirmar orden**. Se muestra la secuencia y se pide aceptación explícita de los conflictos. Los cambios de orden o de revisión invalidan la confirmación. Si el orden difiere de la numeración manuscrita, se muestra un aviso informativo. Word y ZIP usan el mismo orden confirmado.
+7. En **Portada del documento**, puedes añadir, reemplazar o eliminar un archivo DOCX. Si lo añades, sus páginas aparecerán antes de las fotografías en Word.
+8. Descarga el Word o el ZIP. El Word usa carta con márgenes de media pulgada, una imagen por página y proporciones conservadas. El ZIP conserva los bytes y formatos originales; usa sufijos únicos para duplicados y `sin-numero` para páginas desconocidas aceptadas explícitamente.
 
 La sesión vive en memoria: recargar o cerrar pierde el trabajo. Los archivos de origen nunca se sobrescriben. El giro se aplica a Word; ZIP conserva el original intacto. Los ajustes de contraste y brillo sólo afectan al OCR. Algunos exploradores de ZIP ordenan por nombre: un orden manual contrario a la numeración puede no verse igual en ellos.
 
@@ -49,6 +50,14 @@ Vite usa rutas relativas (`base: './'`) y el OCR resuelve sus recursos respecto 
 
 La publicación no se ha ejecutado desde esta sesión.
 
+## Portadas de Word
+
+La exportación toma el DOCX como paquete base. Conserva sus estilos, tablas, recursos, encabezados, pies y secciones, y agrega una sección de tamaño carta para las fotografías. La portada permanece editable. La aplicación no descarga recursos externos e incluye solo los datos que ya estén dentro del archivo de portada, además de las fotografías. Si el documento contiene referencias a recursos externos, estas permanecen en el DOCX y el programa de escritorio puede pedir permiso para actualizarlas.
+
+Se admiten documentos OOXML Transitional sin contraseña, macros ni firma digital. El DOCX conserva las referencias a las tipografías originales. Si una fuente no está incrustada ni instalada, el editor puede sustituirla y cambiar la paginación. Se conservan los saltos explícitos de la portada, incluidos los que pueden generar páginas en blanco. Los campos que dependen del documento completo, como el total de páginas, pueden cambiar cuando Word los actualiza.
+
+Para comprobar el resultado en Microsoft Word, importa un DOCX de dos páginas con una tabla, una imagen, encabezado y pie. Importa algunas fotos, arrastra la primera a otra posición, confirma y descarga el Word. Comprueba que se abra sin pedir reparación, que puedas editar el texto de ambas páginas de portada y que las fotos empiecen en la página siguiente, con una por página y en el orden confirmado. Repite después de reemplazar y eliminar la portada.
+
 ## Arquitectura
 
 - `src/main.js`: interfaz, estado de sesión, revisión, regiones, progreso, cancelación y confirmación.
@@ -56,6 +65,7 @@ La publicación no se ha ejecutado desde esta sesión.
 - `src/images.js`: decodificación, miniaturas, giro y preprocesamiento de regiones.
 - `src/ocr.js`: trabajador OCR local, búsqueda por zonas, candidatos y confianza.
 - `src/model.js`: validación de números, orden, duplicados, huecos y nombres de exportación.
+- `src/cover.js`: importación y extensión del paquete OOXML de la portada.
 - `src/word.js` y `src/zip.js`: generación independiente de cada formato.
 - `src/exports.js`: interfaz común y descarga a partir del orden confirmado.
 - `scripts/assets.mjs`: preparación de los recursos OCR para publicación autónoma.
