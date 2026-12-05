@@ -319,8 +319,13 @@ body.dark .thumb {
 .card { min-width: 0; }
 .order-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 8px; }
 .position { font-weight: 750; font-size: 13px; color: var(--accent); }
-.drag-handle { touch-action: none; cursor: grab; user-select: none; }
-.drag-chosen .drag-handle { cursor: grabbing; }
+.order-bar, .drag-handle, .card .thumb {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.drag-chosen :is(.order-bar, .drag-handle, .thumb) { cursor: grabbing; }
+.card .thumb img { pointer-events: none; }
 .drop-target { outline: 4px dashed var(--accent); outline-offset: -4px; background: #dcece3; }
 .drop-target > * { opacity: .25; }
 .drag-preview { opacity: .8; pointer-events: none; }

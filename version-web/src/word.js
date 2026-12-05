@@ -1,7 +1,8 @@
 import { Document, Packer, Paragraph, ImageRun } from "docx";
+import { appendPhotos } from "./cover.js";
 import { canvasFor, blobOf, loadImage } from "./images.js";
 
-export async function makeWord(pages, progress = () => {}) {
+export async function makeWord(pages, progress = () => {}, cover = null) {
   const children = [];
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i];
@@ -30,8 +31,8 @@ export async function makeWord(pages, progress = () => {}) {
             data,
             type,
             transformation: {
-              width: Math.floor(w * scale),
-              height: Math.floor(h * scale),
+              width: Math.max(1, Math.floor(w * scale)),
+              height: Math.max(1, Math.floor(h * scale)),
             },
             altText: {
               title: `Página ${page.number ?? "sin número"}`,
@@ -44,19 +45,19 @@ export async function makeWord(pages, progress = () => {}) {
     );
     progress(i + 1, pages.length);
   }
-  return Packer.toBlob(
-    new Document({
-      sections: [
-        {
-          properties: {
-            page: {
-              size: { width: 12240, height: 15840 },
-              margin: { top: 720, bottom: 720, left: 720, right: 720 },
-            },
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { width: 12240, height: 15840 },
+            margin: { top: 720, bottom: 720, left: 720, right: 720 },
           },
-          children,
         },
-      ],
-    }),
-  );
+        children,
+      },
+    ],
+  });
+  if (!cover) return Packer.toBlob(doc);
+  return appendPhotos(cover, await Packer.toArrayBuffer(doc));
 }

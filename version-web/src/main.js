@@ -4,8 +4,10 @@ import { parseNumber, ordered, analyze } from "./model.js";
 import { thumbnail, canvasFor } from "./images.js";
 import { preparePhoto } from "./imports.js";
 import { createRecognizer } from "./ocr.js";
+import { readCover } from "./cover.js";
 import { makeWord, makeZip, download } from "./exports.js";
 let previousOrder = null;
+let cover = null;
 const $ = (id) => document.getElementById(id);
 let pages = [],
   busy = false,
@@ -25,8 +27,7 @@ function invalidate() {
   confirmed = false;
   $("confirmed").textContent = "El orden aún no está confirmado.";
 }
-function issues() {
-  const a = analyze(pages);
+function issues(a = analyze(pages)) {
   return [
     a.missing ? `${a.missing} sin número` : null,
     a.pending ? `${a.pending} pendientes de revisión` : null,
@@ -34,7 +35,6 @@ function issues() {
     a.gaps.length
       ? `Posibles páginas faltantes: ${a.gaps.map(([s, e]) => (s === e ? s : `${s}–${e}`)).join(", ")}`
       : null,
-    a.unsorted ? "El orden manual contradice la numeración ascendente" : null,
   ].filter(Boolean);
 }
 function render() {
@@ -55,6 +55,7 @@ function render() {
     const img = document.createElement("img");
     img.src = page.thumb;
     img.alt = page.file.name;
+    img.draggable = false;
     thumb.append(img);
     thumb.onclick = () => openReview(page);
     const body = text("div", "", "card-body");
@@ -139,7 +140,11 @@ function render() {
   refreshOrder();
 }
 function refreshOrder() {
-  const warnings = issues();
+  const analysis = analyze(pages);
+  const warnings = issues(analysis);
+  if (analysis.unsorted) {
+    warnings.push("Las fotografías se exportarán en el orden manual aunque difiera de la numeración manuscrita.");
+  }
   $("issues").replaceChildren(...warnings.map((s) => text("p", s, "warning")));
   $("sequence").textContent = pages.length
     ? pages.map((p) => p.number ?? "?").join(" → ")
@@ -179,9 +184,14 @@ function move(i, delta) {
   moveTo(pages[i], i + delta);
 }
 const sortable = Sortable.create($("cards"), {
-  handle: ".drag-handle",
+  handle: ".order-bar, .thumb",
   draggable: ".card",
-  animation: 0,
+  animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 120,
+  direction: () => getComputedStyle($("cards")).gridTemplateColumns.split(" ").length > 1
+    ? "horizontal"
+    : "vertical",
+  invertSwap: true,
+  invertedSwapThreshold: 1,
   forceFallback: true,
   fallbackOnBody: true,
   fallbackTolerance: 5,
@@ -190,7 +200,7 @@ const sortable = Sortable.create($("cards"), {
   fallbackClass: "drag-preview",
   scroll: true,
   scrollSensitivity: 65,
-  scrollSpeed: 12,
+  scrollSpeed: 24,
   onStart() { $("orderStatus").textContent = "Arrastra hasta el espacio resaltado y suelta para mover."; },
   onChange(event) { $("orderStatus").textContent = `Destino: posición ${event.newIndex + 1} de ${pages.length}.`; },
   onEnd(event) {
@@ -206,7 +216,9 @@ $("undoMove").onclick = () => {
 };
 $("viewMode").onchange = () => {
   const y = window.scrollY;
-  $("cards").classList.toggle("list-view", $("viewMode").value === "list");
+  const list = $("viewMode").value === "list";
+  $("cards").classList.toggle("list-view", list);
+  sortable.option("invertSwap", !list);
   window.scrollTo(window.scrollX, y);
 };
 function lock() {
@@ -220,6 +232,8 @@ function lock() {
   $("viewMode").disabled = busy;
   $("word").disabled = $("zip").disabled = busy || !confirmed;
   $("stop").disabled = !busy || !recognizing;
+  $("coverFile").disabled = busy;
+  $("removeCover").disabled = busy || !cover;
 }
 let recognizing = false;
 async function importFiles(files) {
@@ -314,7 +328,6 @@ $("recognize").onclick = async () => {
       render();
       await new Promise((r) => setTimeout(r, 0));
     }
-    pages = ordered(pages);
     $("status").textContent =
       `${stop ? "Detenido" : "Finalizado"}: ${done} de ${targets.length} procesadas. Revisa los candidatos.`;
   } catch (e) {
@@ -344,6 +357,33 @@ $("confirm").onclick = () => {
     lock();
   }
 };
+function showCover(message) {
+  $("coverName").textContent = cover?.name ?? "Sin portada.";
+  $("coverLabel").textContent = cover ? "Reemplazar portada (.docx)" : "Agregar portada (.docx)";
+  $("coverStatus").textContent = message;
+  lock();
+}
+$("coverFile").onchange = async (event) => {
+  const file = event.target.files[0];
+  if (!file || busy) return;
+  busy = true;
+  lock();
+  $("coverStatus").textContent = "Comprobando portada…";
+  try {
+    cover = await readCover(file);
+    showCover("Portada lista para el documento Word.");
+  } catch (error) {
+    showCover(`No se pudo importar la portada. ${error.message}`);
+  } finally {
+    event.target.value = "";
+    busy = false;
+    lock();
+  }
+};
+$("removeCover").onclick = () => {
+  cover = null;
+  showCover("Portada eliminada.");
+};
 async function exportFile(kind) {
   if (busy || !confirmed) return;
   busy = true;
@@ -353,7 +393,7 @@ async function exportFile(kind) {
     const progress = (n, total) =>
       ($("exportStatus").textContent = `Preparando ${n} de ${total}…`);
     const blob = await (kind === "word"
-      ? makeWord(snapshot, progress)
+      ? makeWord(snapshot, progress, cover)
       : makeZip(snapshot, progress));
     download(
       blob,

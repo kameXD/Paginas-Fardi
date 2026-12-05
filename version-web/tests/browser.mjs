@@ -71,6 +71,7 @@ try {
     await page.locator("#status").textContent(),
     await page.locator(".badge").allTextContents(),
   );
+  assert.deepEqual(await page.locator(".filename").allTextContents(), photos.map((photo) => photo.name));
   const detected = await page
     .locator(".card input[type=number]:not(.destination)")
     .evaluateAll((es) => es.map((e) => e.value));
